@@ -1,0 +1,6 @@
+{
+  "name": "StayEase – Smart Hotel Management System",
+  "description": "Your Comfort, Our Priority. Smart hotel management with Comfort Zone personalized room recommendations, SilentService digital requests, and Gemini AI-assisted Smart Lost & Found.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

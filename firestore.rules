@@ -1,0 +1,307 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default-deny everything unless explicitly allowed below.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function getUserRole() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : 'customer';
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'www.nandinibr2007@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        getUserRole() == 'admin'
+      );
+    }
+
+    function isReceptionist() {
+      return isVerified() && (isAdmin() || getUserRole() == 'receptionist');
+    }
+
+    function isStaffMember() {
+      return isVerified() && (isAdmin() || isReceptionist() || getUserRole() == 'staff');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validation Blueprints
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'role']) &&
+        data.keys().hasOnly(['id', 'name', 'email', 'phone', 'role', 'department', 'address', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.email, 3, 180) &&
+        data.role in ['admin', 'receptionist', 'staff', 'customer'];
+    }
+
+    function isValidRoom(data) {
+      return data.keys().hasAll(['id', 'roomNumber', 'category', 'pricePerNight', 'floor', 'bedType', 'maxOccupancy', 'view', 'status']) &&
+        data.keys().hasOnly(['id', 'roomNumber', 'category', 'pricePerNight', 'floor', 'bedType', 'maxOccupancy', 'view', 'noiseLevel', 'lighting', 'acProfile', 'facilities', 'description', 'imageUrl', 'status', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidString(data.roomNumber, 1, 20) &&
+        data.category in ['Standard', 'Deluxe', 'Executive', 'Suite', 'Premium'] &&
+        data.pricePerNight is number && data.pricePerNight >= 0 && data.pricePerNight <= 100000 &&
+        data.floor is number && data.floor >= 0 && data.floor <= 200 &&
+        data.bedType in ['Single', 'Double', 'Queen', 'King'] &&
+        data.maxOccupancy is number && data.maxOccupancy >= 1 && data.maxOccupancy <= 20 &&
+        data.view in ['Garden', 'City', 'Pool', 'Courtyard'] &&
+        data.status in ['Available', 'Occupied', 'Reserved', 'Maintenance', 'Cleaning'];
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['id', 'customerId', 'roomId', 'checkIn', 'checkOut', 'guests', 'totalPrice', 'status']) &&
+        data.keys().hasOnly(['id', 'bookingCode', 'customerId', 'customerName', 'customerEmail', 'roomId', 'roomNumber', 'roomCategory', 'checkIn', 'checkOut', 'guests', 'nights', 'totalPrice', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.customerId) &&
+        isValidId(data.roomId) &&
+        isValidString(data.checkIn, 8, 30) &&
+        isValidString(data.checkOut, 8, 30) &&
+        data.guests is number && data.guests >= 1 && data.guests <= 20 &&
+        data.totalPrice is number && data.totalPrice >= 0 &&
+        data.status in ['Pending', 'Confirmed', 'Checked In', 'Checked Out', 'Cancelled'];
+    }
+
+    function isValidRating(data) {
+      return data.keys().hasAll(['id', 'roomId', 'bookingId', 'customerId', 'overall', 'verified']) &&
+        data.keys().hasOnly(['id', 'roomId', 'roomNumber', 'bookingId', 'customerId', 'customerName', 'cleanliness', 'bedComfort', 'noiseLevel', 'lighting', 'ac', 'bathroom', 'roomView', 'overall', 'comment', 'verified', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.roomId) &&
+        isValidId(data.bookingId) &&
+        isValidId(data.customerId) &&
+        data.overall is number && data.overall >= 1 && data.overall <= 5 &&
+        data.verified is bool;
+    }
+
+    function isValidServiceRequest(data) {
+      return data.keys().hasAll(['id', 'customerId', 'roomNumber', 'category', 'priority', 'status']) &&
+        data.keys().hasOnly(['id', 'requestCode', 'customerId', 'customerName', 'bookingId', 'roomNumber', 'category', 'priority', 'description', 'status', 'assignedStaffId', 'assignedStaffName', 'completionNotes', 'timeline', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.customerId) &&
+        isValidString(data.roomNumber, 1, 20) &&
+        isValidString(data.category, 1, 60) &&
+        data.priority in ['Low', 'Normal', 'High', 'Urgent'] &&
+        data.status in ['Submitted', 'Accepted', 'Assigned', 'In Progress', 'Completed', 'Cancelled'];
+    }
+
+    function isValidLostReport(data) {
+      return data.keys().hasAll(['id', 'customerId', 'itemName', 'category', 'status']) &&
+        data.keys().hasOnly(['id', 'reportCode', 'customerId', 'customerName', 'bookingId', 'contactInfo', 'itemName', 'category', 'color', 'brand', 'description', 'lostDate', 'lastLocation', 'imageUrl', 'status', 'verificationAnswer', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.customerId) &&
+        isValidString(data.itemName, 1, 120) &&
+        isValidString(data.category, 1, 50) &&
+        data.status in ['Report Submitted', 'Possible Match Found', 'Verification Pending', 'Approved', 'Recovered', 'Rejected'];
+    }
+
+    function isValidFoundItem(data) {
+      return data.keys().hasAll(['id', 'name', 'category', 'location', 'foundDate', 'status']) &&
+        data.keys().hasOnly(['id', 'itemCode', 'name', 'category', 'color', 'brand', 'location', 'foundDate', 'description', 'imageUrl', 'loggedBy', 'status', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.category, 1, 50) &&
+        isValidString(data.location, 1, 120) &&
+        isValidString(data.foundDate, 4, 30) &&
+        data.status in ['In Storage', 'Possible Match', 'Claimed', 'Recovered'];
+    }
+
+    // Admins lookup collection
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow write: if false;
+    }
+
+    // 1. users (PII protected: owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isVerified() && isValidUser(incoming()) &&
+        request.auth.uid == userId && incoming().id == userId &&
+        (incoming().role == 'customer' || isAdmin());
+      allow update: if isValidId(userId) && isVerified() && isValidUser(incoming()) && (
+        isAdmin() ||
+        (request.auth.uid == userId &&
+          incoming().role == existing().role &&
+          incoming().id == existing().id &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'address', 'updatedAt']))
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 2. rooms (Public read for browsing, admin writes)
+    match /rooms/{roomId} {
+      allow get: if isValidId(roomId);
+      allow list: if true;
+      allow create: if isValidId(roomId) && isAdmin() && isValidRoom(incoming());
+      allow update: if isValidId(roomId) && isVerified() && isValidRoom(incoming()) && (
+        isAdmin() ||
+        (isReceptionist() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+        (isStaffMember() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+      );
+      allow delete: if isValidId(roomId) && isAdmin();
+    }
+
+    // 3. bookings (Owner or Receptionist/Admin)
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isSignedIn() && (existing().customerId == request.auth.uid || isReceptionist());
+      allow list: if isSignedIn() && (resource.data.customerId == request.auth.uid || isReceptionist());
+      allow create: if isValidId(bookingId) && isVerified() && isValidBooking(incoming()) &&
+        (incoming().customerId == request.auth.uid || isReceptionist());
+      allow update: if isValidId(bookingId) && isVerified() && isValidBooking(incoming()) && (
+        isAdmin() ||
+        isReceptionist() ||
+        (existing().customerId == request.auth.uid &&
+          incoming().customerId == existing().customerId &&
+          existing().status in ['Pending', 'Confirmed'] &&
+          incoming().status == 'Cancelled' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+      );
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // 4. customers (PII isolated to admin/receptionist or self)
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isSignedIn() && (request.auth.uid == customerId || isReceptionist());
+      allow list: if isReceptionist();
+      allow create, update: if isValidId(customerId) && isReceptionist();
+      allow delete: if isValidId(customerId) && isAdmin();
+    }
+
+    // 5. staff (Admin manages, staff reads own/directory summary)
+    match /staff/{staffId} {
+      allow get: if isValidId(staffId) && isStaffMember();
+      allow list: if isStaffMember();
+      allow create, update, delete: if isValidId(staffId) && isAdmin();
+    }
+
+    // 6. roomRatings (Publicly readable verified reviews, customer writes only for own verified checkout)
+    match /roomRatings/{ratingId} {
+      allow get: if isValidId(ratingId);
+      allow list: if true;
+      allow create: if isValidId(ratingId) && isVerified() && isValidRating(incoming()) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().verified == true;
+      allow update, delete: if isValidId(ratingId) && isAdmin();
+    }
+
+    // 7. comfortPreferences (Customer owns their preferences)
+    match /comfortPreferences/{prefId} {
+      allow get: if isValidId(prefId) && isSignedIn() && (existing().customerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.customerId == request.auth.uid || isAdmin());
+      allow create, update: if isValidId(prefId) && isVerified() && incoming().customerId == request.auth.uid;
+      allow delete: if isValidId(prefId) && isVerified() && (existing().customerId == request.auth.uid || isAdmin());
+    }
+
+    // 8. serviceRequests (SilentService)
+    match /serviceRequests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (existing().customerId == request.auth.uid || isStaffMember());
+      allow list: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaffMember());
+      allow create: if isValidId(requestId) && isVerified() && isValidServiceRequest(incoming()) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().status == 'Submitted';
+      allow update: if isValidId(requestId) && isVerified() && isValidServiceRequest(incoming()) && (
+        isAdmin() ||
+        isStaffMember() ||
+        (existing().customerId == request.auth.uid &&
+          existing().status == 'Submitted' &&
+          incoming().status == 'Cancelled' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+      );
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // 9. foundItems (Staff & Admin only to protect sensitive lost belongings)
+    match /foundItems/{itemId} {
+      allow get: if isValidId(itemId) && isStaffMember();
+      allow list: if isStaffMember();
+      allow create: if isValidId(itemId) && isStaffMember() && isValidFoundItem(incoming());
+      allow update: if isValidId(itemId) && isStaffMember() && isValidFoundItem(incoming());
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // 10. lostReports (Owner or Staff/Admin)
+    match /lostReports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (existing().customerId == request.auth.uid || isStaffMember());
+      allow list: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaffMember());
+      allow create: if isValidId(reportId) && isVerified() && isValidLostReport(incoming()) &&
+        incoming().customerId == request.auth.uid;
+      allow update: if isValidId(reportId) && isVerified() && isValidLostReport(incoming()) && (
+        isAdmin() ||
+        (existing().customerId == request.auth.uid &&
+          incoming().customerId == existing().customerId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['verificationAnswer', 'status', 'updatedAt']))
+      );
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // 11. lostFoundMatches (Owner reads own, Admin approves/updates)
+    match /lostFoundMatches/{matchId} {
+      allow get: if isValidId(matchId) && isSignedIn() && (existing().customerId == request.auth.uid || isStaffMember());
+      allow list: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaffMember());
+      allow create, update: if isValidId(matchId) && isStaffMember();
+      allow delete: if isValidId(matchId) && isAdmin();
+    }
+
+    // 12. invoices (Customer reads own, Admin/Receptionist manages)
+    match /invoices/{invoiceId} {
+      allow get: if isValidId(invoiceId) && isSignedIn() && (existing().customerId == request.auth.uid || isReceptionist());
+      allow list: if isSignedIn() && (resource.data.customerId == request.auth.uid || isReceptionist());
+      allow create, update: if isValidId(invoiceId) && isReceptionist();
+      allow delete: if isValidId(invoiceId) && isAdmin();
+    }
+
+    // 13. payments (Customer reads own, Admin/Receptionist manages)
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && isSignedIn() && (existing().customerId == request.auth.uid || isReceptionist());
+      allow list: if isSignedIn() && (resource.data.customerId == request.auth.uid || isReceptionist());
+      allow create, update: if isValidId(paymentId) && isReceptionist();
+      allow delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    // 14. housekeepingTasks (Staff/Receptionist/Admin)
+    match /housekeepingTasks/{taskId} {
+      allow get: if isValidId(taskId) && isStaffMember();
+      allow list: if isStaffMember();
+      allow create, update: if isValidId(taskId) && isStaffMember();
+      allow delete: if isValidId(taskId) && isAdmin();
+    }
+
+    // 15. notifications (Recipient or Admin)
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() && (existing().recipientUserId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.recipientUserId == request.auth.uid || isAdmin());
+      allow create: if isValidId(notificationId) && isVerified();
+      allow update: if isValidId(notificationId) && isSignedIn() && (existing().recipientUserId == request.auth.uid || isAdmin());
+      allow delete: if isValidId(notificationId) && isAdmin();
+    }
+  }
+}

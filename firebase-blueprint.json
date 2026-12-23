@@ -1,0 +1,259 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated StayEase account profile and assigned role.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "role": { "type": "string", "enum": ["admin", "receptionist", "staff", "customer"] },
+        "department": { "type": "string", "maxLength": 60 },
+        "address": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "role", "createdAt"]
+    },
+    "Room": {
+      "title": "Room",
+      "description": "Hotel room inventory record with comfort attributes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "category": { "type": "string", "enum": ["Standard", "Deluxe", "Executive", "Suite", "Premium"] },
+        "pricePerNight": { "type": "number" },
+        "floor": { "type": "number" },
+        "bedType": { "type": "string", "enum": ["Single", "Double", "Queen", "King"] },
+        "maxOccupancy": { "type": "number" },
+        "view": { "type": "string", "enum": ["Garden", "City", "Pool", "Courtyard"] },
+        "noiseLevel": { "type": "string", "enum": ["Quiet", "Moderate", "Lively"] },
+        "lighting": { "type": "string", "enum": ["Bright", "Warm", "Dim"] },
+        "acProfile": { "type": "string", "enum": ["Cool", "Moderate", "Warm"] },
+        "description": { "type": "string", "maxLength": 1000 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["Available", "Occupied", "Reserved", "Maintenance", "Cleaning"] }
+      },
+      "required": ["id", "roomNumber", "category", "pricePerNight", "floor", "bedType", "maxOccupancy", "view", "status"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Guest reservation record with dates, pricing, and status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookingCode": { "type": "string", "maxLength": 40 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 180 },
+        "roomId": { "type": "string", "maxLength": 128 },
+        "roomNumber": { "type": "string", "maxLength": 20 },
+        "checkIn": { "type": "string", "maxLength": 30 },
+        "checkOut": { "type": "string", "maxLength": 30 },
+        "guests": { "type": "number" },
+        "nights": { "type": "number" },
+        "totalPrice": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Confirmed", "Checked In", "Checked Out", "Cancelled"] }
+      },
+      "required": ["id", "customerId", "roomId", "checkIn", "checkOut", "guests", "totalPrice", "status"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "CRM record for hotel guests.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 300 },
+        "totalStays": { "type": "number" }
+      },
+      "required": ["id", "fullName", "email"]
+    },
+    "Staff": {
+      "title": "Staff",
+      "description": "Hotel staff directory record and performance metrics.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "department": { "type": "string", "enum": ["Reception", "Housekeeping", "Maintenance", "Restaurant", "Management"] },
+        "roleTitle": { "type": "string", "maxLength": 80 },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "fullName", "email", "department"]
+    },
+    "RoomRating": {
+      "title": "RoomRating",
+      "description": "Verified post-checkout customer rating for Comfort Zone.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "maxLength": 128 },
+        "roomNumber": { "type": "string", "maxLength": 20 },
+        "bookingId": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "overall": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1500 },
+        "verified": { "type": "boolean" }
+      },
+      "required": ["id", "roomId", "bookingId", "customerId", "overall", "verified"]
+    },
+    "ComfortPreference": {
+      "title": "ComfortPreference",
+      "description": "Saved guest comfort preference profile.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "noise": { "type": "string", "enum": ["Quiet", "Normal"] },
+        "temperature": { "type": "string", "enum": ["Cool", "Moderate", "Warm"] },
+        "lighting": { "type": "string", "enum": ["Bright", "Warm", "Dim"] },
+        "view": { "type": "string", "enum": ["Garden", "City", "Pool", "Any"] },
+        "bedType": { "type": "string", "enum": ["Single", "Double", "Queen", "King", "Any"] }
+      },
+      "required": ["id", "customerId"]
+    },
+    "ServiceRequest": {
+      "title": "ServiceRequest",
+      "description": "SilentService digital guest request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requestCode": { "type": "string", "maxLength": 30 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "roomNumber": { "type": "string", "maxLength": 20 },
+        "category": { "type": "string", "maxLength": 60 },
+        "priority": { "type": "string", "enum": ["Low", "Normal", "High", "Urgent"] },
+        "description": { "type": "string", "maxLength": 800 },
+        "status": { "type": "string", "enum": ["Submitted", "Accepted", "Assigned", "In Progress", "Completed", "Cancelled"] }
+      },
+      "required": ["id", "customerId", "roomNumber", "category", "priority", "status"]
+    },
+    "FoundItem": {
+      "title": "FoundItem",
+      "description": "Staff-registered lost item found on property.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "itemCode": { "type": "string", "maxLength": 30 },
+        "name": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 50 },
+        "location": { "type": "string", "maxLength": 120 },
+        "foundDate": { "type": "string", "maxLength": 30 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["In Storage", "Possible Match", "Claimed", "Recovered"] }
+      },
+      "required": ["id", "name", "category", "location", "foundDate", "status"]
+    },
+    "LostReport": {
+      "title": "LostReport",
+      "description": "Customer report for a lost belonging.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "itemName": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 50 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "lastLocation": { "type": "string", "maxLength": 120 },
+        "lostDate": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["Report Submitted", "Possible Match Found", "Verification Pending", "Approved", "Recovered", "Rejected"] }
+      },
+      "required": ["id", "customerId", "itemName", "category", "status"]
+    },
+    "LostFoundMatch": {
+      "title": "LostFoundMatch",
+      "description": "AI-assisted candidate match between a lost report and found item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "lostReportId": { "type": "string", "maxLength": 128 },
+        "foundItemId": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "confidence": { "type": "number" },
+        "reasoning": { "type": "string", "maxLength": 800 },
+        "status": { "type": "string", "enum": ["Possible Match Found", "Verification Pending", "Approved", "Recovered", "Rejected"] }
+      },
+      "required": ["id", "lostReportId", "foundItemId", "confidence", "status"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Itemized guest invoice generated from booking and services.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "invoiceCode": { "type": "string", "maxLength": 30 },
+        "bookingId": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "totalAmount": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Paid", "Pending", "Failed", "Refunded"] }
+      },
+      "required": ["id", "bookingId", "customerId", "totalAmount", "paymentStatus"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Payment transaction record linked to an invoice.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "invoiceId": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["Paid", "Pending", "Failed", "Refunded"] }
+      },
+      "required": ["id", "invoiceId", "customerId", "amount", "status"]
+    },
+    "HousekeepingTask": {
+      "title": "HousekeepingTask",
+      "description": "Room cleaning and inspection schedule.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "roomId": { "type": "string", "maxLength": 128 },
+        "roomNumber": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["Pending", "Assigned", "In Progress", "Cleaned", "Inspected", "Ready"] },
+        "priority": { "type": "string", "enum": ["Low", "Normal", "High", "Urgent"] }
+      },
+      "required": ["id", "roomId", "roomNumber", "status"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User or role notification message.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "recipientRole": { "type": "string", "maxLength": 40 },
+        "recipientUserId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 120 },
+        "message": { "type": "string", "maxLength": 500 },
+        "read": { "type": "boolean" }
+      },
+      "required": ["id", "title", "message", "read"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/User" }, "description": "User accounts and roles." },
+    "/rooms/{roomId}": { "schema": { "$ref": "#/entities/Room" }, "description": "Hotel room inventory." },
+    "/bookings/{bookingId}": { "schema": { "$ref": "#/entities/Booking" }, "description": "Reservations and stay lifecycle." },
+    "/customers/{customerId}": { "schema": { "$ref": "#/entities/Customer" }, "description": "Guest CRM records." },
+    "/staff/{staffId}": { "schema": { "$ref": "#/entities/Staff" }, "description": "Hotel staff roster." },
+    "/roomRatings/{ratingId}": { "schema": { "$ref": "#/entities/RoomRating" }, "description": "Verified post-checkout Comfort Zone reviews." },
+    "/comfortPreferences/{prefId}": { "schema": { "$ref": "#/entities/ComfortPreference" }, "description": "Saved guest comfort profiles." },
+    "/serviceRequests/{requestId}": { "schema": { "$ref": "#/entities/ServiceRequest" }, "description": "SilentService guest requests." },
+    "/foundItems/{itemId}": { "schema": { "$ref": "#/entities/FoundItem" }, "description": "Staff-logged found belongings." },
+    "/lostReports/{reportId}": { "schema": { "$ref": "#/entities/LostReport" }, "description": "Customer lost item reports." },
+    "/lostFoundMatches/{matchId}": { "schema": { "$ref": "#/entities/LostFoundMatch" }, "description": "AI-assisted possible matches." },
+    "/invoices/{invoiceId}": { "schema": { "$ref": "#/entities/Invoice" }, "description": "Billing invoices." },
+    "/payments/{paymentId}": { "schema": { "$ref": "#/entities/Payment" }, "description": "Payment ledger." },
+    "/housekeepingTasks/{taskId}": { "schema": { "$ref": "#/entities/HousekeepingTask" }, "description": "Housekeeping tasks and inspections." },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "Alerts and operational notifications." }
+  }
+}
